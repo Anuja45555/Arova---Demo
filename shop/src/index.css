@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@source not "../admin";
 
 @layer base {
   :root {
