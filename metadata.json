@@ -1,0 +1,6 @@
+{
+  "name": "Arova — Contemporary Clothing & Streetwear Colombo",
+  "description": "Wear Your Vibe. Shop Arova's latest Gen-Z streetwear, linen essentials, and pastel wardrobe drops in Colombo 03 with Cash on Delivery & islandwide delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
