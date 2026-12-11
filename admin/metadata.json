@@ -1,0 +1,6 @@
+{
+  "name": "BUSINESS NAME Admin",
+  "description": "Store operations, product catalog, order fulfillment, and customer management admin panel for BUSINESS NAME clothing shop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
