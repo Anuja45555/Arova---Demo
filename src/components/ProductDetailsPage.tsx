@@ -18,12 +18,13 @@ import {
   PRODUCTS,
   SIZE_GUIDE_ROWS,
 } from '../data/catalog';
-import type { Product, ProductColor, ProductSize } from '../types/store';
+import type { AppView, Product, ProductColor, ProductSize } from '../types/store';
 import {
   calculateDiscountPercent,
   formatLKR,
   getRelatedProducts,
 } from '../utils/storeLogic';
+import { Breadcrumb } from './Breadcrumb';
 import { ProductCard } from './ProductCard';
 import { ProductVisual } from './ProductVisual';
 
@@ -31,6 +32,7 @@ interface ProductDetailsPageProps {
   product: Product;
   wishlistIds: string[];
   onBackToShop: () => void;
+  onNavigate: (view: AppView) => void;
   onOpenProduct: (productId: string) => void;
   onToggleWishlist: (productId: string) => void;
   onAddToCart: (
@@ -62,6 +64,7 @@ export function ProductDetailsPage({
   product,
   wishlistIds,
   onBackToShop,
+  onNavigate,
   onOpenProduct,
   onToggleWishlist,
   onAddToCart,
@@ -89,6 +92,8 @@ export function ProductDetailsPage({
   const isWishlisted = wishlistIds.includes(product.id);
   const relatedProducts = getRelatedProducts(product, PRODUCTS, 4);
   const sizeChartRows = SIZE_GUIDE_ROWS[product.gender];
+  const genderLabel =
+    product.gender === 'men' ? 'Men' : product.gender === 'women' ? 'Women' : 'Kids';
 
   const handleAdd = () => {
     onAddToCart(product, selectedSize, selectedColor, quantity);
@@ -103,21 +108,32 @@ export function ProductDetailsPage({
 
   return (
     <div data-testid="product-details-page" className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-      {/* Breadcrumb Back Navigation */}
-      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[#6B655E]">
+      {/* Multi-page Breadcrumb + Back to Shop */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="[&>nav]:mb-0">
+          <Breadcrumb
+            items={[
+              { label: 'Home', view: { page: 'home' } },
+              { label: genderLabel, view: { page: product.gender } },
+              {
+                label: product.subCategory,
+                view: { page: product.gender, subCategory: product.subCategory },
+              },
+              { label: product.name },
+            ]}
+            onNavigate={onNavigate}
+          />
+        </div>
+
         <button
           type="button"
           onClick={onBackToShop}
-          className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-[#111111] hover:underline underline-offset-4 cursor-pointer"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#111111]/15 bg-white px-3 text-xs font-semibold text-[#111111] hover:bg-[#EFEAE2] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Shop</span>
         </button>
-        <span aria-hidden="true">/</span>
-        <span className="capitalize">{product.gender}</span>
-        <span aria-hidden="true">/</span>
-        <span className="text-[#111111] font-medium">{product.name}</span>
-      </nav>
+      </div>
 
       {/* Main Contiguous Purchase Module */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">

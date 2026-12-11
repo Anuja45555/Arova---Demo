@@ -1,42 +1,32 @@
 import { ExternalLink, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { STORE_INFO } from '../data/catalog';
-import type { CategoryFilter } from '../types/store';
+import type { AppView } from '../types/store';
 
 interface FooterProps {
-  onSelectCategory: (category: CategoryFilter) => void;
+  onNavigate: (view: AppView) => void;
   onOpenSizeGuide: () => void;
 }
 
-export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
+export function Footer({ onNavigate, onOpenSizeGuide }: FooterProps) {
   return (
     <footer className="border-t border-[#111111]/15 bg-[#111111] text-[#FAF8F5]">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Brand & Contact Column */}
-          <div className="lg:col-span-4">
-            <p className="font-display text-2xl font-bold tracking-tight text-white">AROVA</p>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#CFC9C0]">
-              Contemporary Gen-Z streetwear, heavyweight essentials, and pastel wardrobe drops in
-              the heart of Colombo 03.
+          {/* About Column */}
+          <div className="lg:col-span-3">
+            <button
+              type="button"
+              onClick={() => onNavigate({ page: 'home' })}
+              className="font-display text-2xl font-bold tracking-tight text-white cursor-pointer"
+            >
+              AROVA
+            </button>
+            <h3 className="mt-4 text-xs font-semibold tracking-wider text-[#A9A298]">About</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#CFC9C0]">
+              Contemporary Gen-Z streetwear, heavyweight tees, denim, dresses, kids wear, and
+              bridal party edits crafted in Colombo 03 with islandwide Cash on Delivery.
             </p>
-
-            <div className="mt-6 space-y-3 text-sm text-[#E7E2DA]">
-              <div className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#DCE6DF]" aria-hidden="true" />
-                <span>{STORE_INFO.address}</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <Phone className="h-4 w-4 shrink-0 text-[#DCE6DF]" aria-hidden="true" />
-                <a
-                  href={STORE_INFO.phoneHref}
-                  className="tabular-nums transition-colors hover:text-white"
-                >
-                  {STORE_INFO.phoneDisplay}
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
                 href={STORE_INFO.whatsappUrl}
                 target="_blank"
@@ -49,15 +39,24 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
             </div>
           </div>
 
-          {/* Shop & Social Links */}
-          <div className="grid grid-cols-2 gap-8 lg:col-span-4">
+          {/* Quick Links & Contact Columns */}
+          <div className="grid grid-cols-2 gap-8 lg:col-span-5">
             <div>
-              <h3 className="text-xs font-semibold tracking-wider text-[#A9A298]">Shop</h3>
+              <h3 className="text-xs font-semibold tracking-wider text-[#A9A298]">Quick Links</h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]">
                 <li>
                   <button
                     type="button"
-                    onClick={() => onSelectCategory('men')}
+                    onClick={() => onNavigate({ page: 'shop' })}
+                    className="cursor-pointer transition-colors hover:text-white"
+                  >
+                    Shop All
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'men' })}
                     className="cursor-pointer transition-colors hover:text-white"
                   >
                     Men
@@ -66,7 +65,7 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
                 <li>
                   <button
                     type="button"
-                    onClick={() => onSelectCategory('women')}
+                    onClick={() => onNavigate({ page: 'women' })}
                     className="cursor-pointer transition-colors hover:text-white"
                   >
                     Women
@@ -75,7 +74,16 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
                 <li>
                   <button
                     type="button"
-                    onClick={() => onSelectCategory('new')}
+                    onClick={() => onNavigate({ page: 'kids' })}
+                    className="cursor-pointer transition-colors hover:text-white"
+                  >
+                    Kids
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'new' })}
                     className="cursor-pointer transition-colors hover:text-white"
                   >
                     New Arrivals
@@ -84,10 +92,19 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
                 <li>
                   <button
                     type="button"
-                    onClick={() => onSelectCategory('sale')}
+                    onClick={() => onNavigate({ page: 'sale' })}
                     className="cursor-pointer transition-colors hover:text-white"
                   >
-                    Sale Up To 50%
+                    Sale Up To 50% Off
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate({ page: 'contact' })}
+                    className="cursor-pointer transition-colors hover:text-white"
+                  >
+                    Contact
                   </button>
                 </li>
                 <li>
@@ -103,8 +120,25 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold tracking-wider text-[#A9A298]">Follow Arova</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#E7E2DA]">
+              <h3 className="text-xs font-semibold tracking-wider text-[#A9A298]">Contact</h3>
+              <div className="mt-4 space-y-3 text-sm text-[#E7E2DA]">
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#DCE6DF]" aria-hidden="true" />
+                  <span>{STORE_INFO.address}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 shrink-0 text-[#DCE6DF]" aria-hidden="true" />
+                  <a
+                    href={STORE_INFO.phoneHref}
+                    className="tabular-nums transition-colors hover:text-white"
+                  >
+                    {STORE_INFO.phoneDisplay}
+                  </a>
+                </div>
+              </div>
+
+              <h4 className="mt-6 text-xs font-semibold tracking-wider text-[#A9A298]">Follow Us</h4>
+              <ul className="mt-3 space-y-2 text-sm text-[#E7E2DA]">
                 <li>
                   <a
                     href={STORE_INFO.instagramUrl}
@@ -138,22 +172,11 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
                     <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
                   </a>
                 </li>
-                <li>
-                  <a
-                    href={STORE_INFO.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
-                  >
-                    <span>Google Business</span>
-                    <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
-                  </a>
-                </li>
               </ul>
             </div>
           </div>
 
-          {/* Google Map Embed / Flagship Location Card */}
+          {/* Google Map Embed */}
           <div className="lg:col-span-4">
             <div className="overflow-hidden rounded-xl border border-white/15 bg-[#1C1B19]">
               <div className="aspect-[16/10] w-full bg-[#262421]">
@@ -178,7 +201,7 @@ export function Footer({ onSelectCategory, onOpenSizeGuide }: FooterProps) {
                   rel="noopener noreferrer"
                   className="shrink-0 rounded-md bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
                 >
-                  Open Map
+                  Google Map
                 </a>
               </div>
             </div>

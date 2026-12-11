@@ -1,36 +1,45 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartPage } from './components/CartPage';
 import { CategoriesSection } from './components/CategoriesSection';
 import { CheckoutPage, OrderConfirmedPage } from './components/CheckoutPage';
+import { CollectionBanner } from './components/CollectionBanner';
+import { CollectionPage } from './components/CollectionPage';
+import { ContactPage } from './components/ContactPage';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { HomeBestSellers } from './components/HomeBestSellers';
 import { NewsletterSection } from './components/NewsletterSection';
 import { ProductDetailsPage } from './components/ProductDetailsPage';
-import { ShopSection } from './components/ShopSection';
+import { SearchPage, WishlistPage } from './components/SearchWishlistPages';
+import { ShopPage } from './components/ShopPage';
 import { SizeGuideModal } from './components/SizeGuideModal';
 import { WhyUsAndReviews } from './components/WhyUsAndReviews';
 import { PRODUCTS } from './data/catalog';
 import type {
   AppView,
   CartItem,
-  CategoryFilter,
-  ColorFilter,
   OrderConfirmation,
-  PriceRangeFilter,
   Product,
   ProductColor,
   ProductSize,
-  SizeFilter,
 } from './types/store';
-import { filterProducts } from './utils/storeLogic';
+import { buildPathFromView, parseRouteFromLocation } from './utils/router';
+
+// Hash routes (#/shop) so refresh and shared links work on GitHub Pages.
+function parseRouteFromHash(hash: string): AppView {
+  const [path, query = ''] = hash.replace(/^#/, '').split('?');
+  return parseRouteFromLocation(path, query);
+}
 
 const CART_STORAGE_KEY = 'arova_cart_v2';
 const WISHLIST_STORAGE_KEY = 'arova_wishlist_v1';
 
 export default function App() {
-  const [view, setView] = useState<AppView>({ page: 'home' });
+  const [view, setView] = useState<AppView>(() =>
+    parseRouteFromHash(window.location.hash)
+  );
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
     try {
@@ -58,16 +67,17 @@ export default function App() {
     return [];
   });
 
-  const [category, setCategory] = useState<CategoryFilter>('all');
-  const [priceRange, setPriceRange] = useState<PriceRangeFilter>('all');
-  const [sizeFilter, setSizeFilter] = useState<SizeFilter>('all');
-  const [colorFilter, setColorFilter] = useState<ColorFilter>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [wishlistOnly, setWishlistOnly] = useState(false);
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
 
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const handlePopState = () => {
+      setView(parseRouteFromHash(window.location.hash));
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     try {
@@ -85,75 +95,27 @@ export default function App() {
     }
   }, [wishlistIds]);
 
-  const filteredProducts = useMemo(
-    () =>
-      filterProducts(PRODUCTS, {
-        category,
-        priceRange,
-        size: sizeFilter,
-        color: colorFilter,
-        searchQuery,
-        wishlistOnly,
-        wishlistIds,
-      }),
-    [category, priceRange, sizeFilter, colorFilter, searchQuery, wishlistOnly, wishlistIds]
-  );
+  const navigate = useCallback((nextView: AppView) => {
+    const targetUrl = `#${buildPathFromView(nextView)}`;
+    const currentUrl = window.location.hash;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState(null, '', targetUrl);
+    }
+    setView(nextView);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const totalCartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
     [cartItems]
   );
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const scrollToShop = () => {
-    window.setTimeout(() => {
-      document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
-  };
-
-  const handleGoHome = () => {
-    setView({ page: 'home' });
-    scrollToTop();
-  };
-
-  const handleOpenProduct = (productId: string) => {
-    setView({ page: 'pdp', productId });
-    scrollToTop();
-  };
-
-  const handleOpenCartPage = () => {
-    setView({ page: 'cart' });
-    scrollToTop();
-  };
-
-  const handleOpenCheckoutPage = () => {
-    setView({ page: 'checkout' });
-    scrollToTop();
-  };
-
-  const handleSelectCategoryAndScroll = (selected: CategoryFilter) => {
-    setCategory(selected);
-    setWishlistOnly(false);
-    setView({ page: 'home' });
-    scrollToShop();
-  };
-
-  const handleFocusSearch = () => {
-    setView({ page: 'home' });
-    scrollToShop();
-    window.setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 260);
-  };
-
-  const handleToggleWishlistFilter = () => {
-    setView({ page: 'home' });
-    setWishlistOnly((prev) => !prev);
-    scrollToShop();
-  };
+  const handleOpenProduct = useCallback(
+    (productId: string) => {
+      navigate({ page: 'product', productId });
+    },
+    [navigate]
+  );
 
   const handleToggleWishlist = (productId: string) => {
     setWishlistIds((prev) =>
@@ -188,7 +150,7 @@ export default function App() {
     quantity: number
   ) => {
     handleAddToCart(product, size, color, quantity);
-    handleOpenCheckoutPage();
+    navigate({ page: 'checkout' });
   };
 
   const handleUpdateQuantity = (
@@ -217,74 +179,43 @@ export default function App() {
     );
   };
 
-  const handleResetFilters = () => {
-    setCategory('all');
-    setPriceRange('all');
-    setSizeFilter('all');
-    setColorFilter('all');
-    setSearchQuery('');
-    setWishlistOnly(false);
-  };
-
   const handlePlaceOrder = (confirmation: OrderConfirmation) => {
     setCartItems([]);
     setAppliedPromoCode(null);
     setView({ page: 'order-confirmed', confirmation });
-    scrollToTop();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const activeProduct =
-    view.page === 'pdp'
+    view.page === 'product'
       ? PRODUCTS.find((p) => p.id === view.productId) ?? PRODUCTS[0]
       : null;
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#111111]">
       <Header
+        currentPage={view.page}
         cartCount={totalCartCount}
         wishlistCount={wishlistIds.length}
-        wishlistFilterActive={wishlistOnly}
-        onGoHome={handleGoHome}
-        onOpenCartPage={handleOpenCartPage}
-        onOpenSizeGuide={() => setSizeGuideOpen(true)}
-        onSelectCategoryAndScroll={handleSelectCategoryAndScroll}
-        onToggleWishlistFilter={handleToggleWishlistFilter}
-        onFocusSearch={handleFocusSearch}
+        onNavigate={navigate}
       />
 
       <main>
         {view.page === 'home' && (
           <>
-            <Hero onShopGender={handleSelectCategoryAndScroll} />
+            <Hero onNavigate={navigate} />
 
-            <CategoriesSection
-              activeCategory={category}
-              onSelectCategory={handleSelectCategoryAndScroll}
-            />
+            <CategoriesSection onNavigate={navigate} />
 
-            <ShopSection
-              products={filteredProducts}
-              totalCatalogCount={PRODUCTS.length}
-              category={category}
-              priceRange={priceRange}
-              sizeFilter={sizeFilter}
-              colorFilter={colorFilter}
-              searchQuery={searchQuery}
-              wishlistOnly={wishlistOnly}
+            <HomeBestSellers
               wishlistIds={wishlistIds}
-              searchInputRef={searchInputRef}
-              onCategoryChange={setCategory}
-              onPriceRangeChange={setPriceRange}
-              onSizeFilterChange={setSizeFilter}
-              onColorFilterChange={setColorFilter}
-              onSearchChange={setSearchQuery}
-              onToggleWishlistOnly={() => setWishlistOnly((prev) => !prev)}
-              onResetFilters={handleResetFilters}
               onToggleWishlist={handleToggleWishlist}
               onOpenProduct={handleOpenProduct}
               onAddToCart={(p, size, color) => handleAddToCart(p, size, color, 1)}
-              onOpenSizeGuide={() => setSizeGuideOpen(true)}
+              onNavigate={navigate}
             />
+
+            <CollectionBanner onNavigate={navigate} />
 
             <WhyUsAndReviews />
 
@@ -295,11 +226,61 @@ export default function App() {
           </>
         )}
 
-        {view.page === 'pdp' && activeProduct && (
+        {view.page === 'shop' && (
+          <ShopPage
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenProduct={handleOpenProduct}
+            onAddToCart={(p, size, color) => handleAddToCart(p, size, color, 1)}
+            onOpenSizeGuide={() => setSizeGuideOpen(true)}
+            onNavigate={navigate}
+          />
+        )}
+
+        {(view.page === 'men' ||
+          view.page === 'women' ||
+          view.page === 'kids' ||
+          view.page === 'new' ||
+          view.page === 'sale') && (
+          <CollectionPage
+            kind={view.page}
+            subCategory={'subCategory' in view ? view.subCategory : undefined}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenProduct={handleOpenProduct}
+            onAddToCart={(p, size, color) => handleAddToCart(p, size, color, 1)}
+            onOpenSizeGuide={() => setSizeGuideOpen(true)}
+            onNavigate={navigate}
+          />
+        )}
+
+        {view.page === 'search' && (
+          <SearchPage
+            query={view.query}
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenProduct={handleOpenProduct}
+            onAddToCart={(p, size, color) => handleAddToCart(p, size, color, 1)}
+            onNavigate={navigate}
+          />
+        )}
+
+        {view.page === 'wishlist' && (
+          <WishlistPage
+            wishlistIds={wishlistIds}
+            onToggleWishlist={handleToggleWishlist}
+            onOpenProduct={handleOpenProduct}
+            onAddToCart={(p, size, color) => handleAddToCart(p, size, color, 1)}
+            onNavigate={navigate}
+          />
+        )}
+
+        {view.page === 'product' && activeProduct && (
           <ProductDetailsPage
             product={activeProduct}
             wishlistIds={wishlistIds}
-            onBackToShop={handleGoHome}
+            onBackToShop={() => navigate({ page: 'shop' })}
+            onNavigate={navigate}
             onOpenProduct={handleOpenProduct}
             onToggleWishlist={handleToggleWishlist}
             onAddToCart={handleAddToCart}
@@ -312,12 +293,12 @@ export default function App() {
           <CartPage
             items={cartItems}
             appliedPromoCode={appliedPromoCode}
-            onBackToShop={handleGoHome}
+            onBackToShop={() => navigate({ page: 'shop' })}
             onOpenProduct={handleOpenProduct}
             onUpdateQuantity={handleUpdateQuantity}
             onRemoveItem={handleRemoveItem}
             onApplyPromoCode={setAppliedPromoCode}
-            onProceedToCheckout={handleOpenCheckoutPage}
+            onProceedToCheckout={() => navigate({ page: 'checkout' })}
           />
         )}
 
@@ -325,7 +306,7 @@ export default function App() {
           <CheckoutPage
             items={cartItems}
             appliedPromoCode={appliedPromoCode}
-            onBackToCart={handleOpenCartPage}
+            onBackToCart={() => navigate({ page: 'cart' })}
             onPlaceOrder={handlePlaceOrder}
           />
         )}
@@ -333,15 +314,14 @@ export default function App() {
         {view.page === 'order-confirmed' && (
           <OrderConfirmedPage
             confirmation={view.confirmation}
-            onContinueShopping={handleGoHome}
+            onContinueShopping={() => navigate({ page: 'shop' })}
           />
         )}
+
+        {view.page === 'contact' && <ContactPage onNavigate={navigate} />}
       </main>
 
-      <Footer
-        onSelectCategory={handleSelectCategoryAndScroll}
-        onOpenSizeGuide={() => setSizeGuideOpen(true)}
-      />
+      <Footer onNavigate={navigate} onOpenSizeGuide={() => setSizeGuideOpen(true)} />
 
       <FloatingWhatsApp />
 

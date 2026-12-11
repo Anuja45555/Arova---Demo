@@ -7,6 +7,7 @@ import { ProductVisual } from './ProductVisual';
 interface ProductCardProps {
   product: Product;
   isWishlisted: boolean;
+  preferSaleBadge?: boolean;
   onToggleWishlist: (productId: string) => void;
   onOpenProduct: (productId: string) => void;
   onAddToCart: (product: Product, size: ProductSize, color: ProductColor) => void;
@@ -15,6 +16,7 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   isWishlisted,
+  preferSaleBadge = false,
   onToggleWishlist,
   onOpenProduct,
   onAddToCart,
@@ -23,6 +25,7 @@ export function ProductCard({
   const [justAdded, setJustAdded] = useState(false);
 
   const discountPct = calculateDiscountPercent(product.price, product.oldPrice);
+  const showSaleStyle = (product.badge === 'Sale' || preferSaleBadge) && discountPct > 0;
 
   const handleAdd = () => {
     onAddToCart(product, selectedSize, product.defaultColor);
@@ -55,12 +58,12 @@ export function ProductCard({
           {/* Single subtle editorial corner tag */}
           <span
             className={`pointer-events-none absolute top-2.5 left-2.5 rounded px-2 py-1 text-[11px] font-semibold tracking-wide ${
-              product.badge === 'Sale'
+              showSaleStyle
                 ? 'bg-[#F0D9D4] text-[#111111]'
                 : 'bg-[#111111] text-[#FAF8F5]'
             }`}
           >
-            {product.badge === 'Sale' && discountPct > 0 ? `Sale -${discountPct}%` : product.badge}
+            {showSaleStyle ? `${discountPct}% Off` : product.badge}
           </span>
 
           {/* Wishlist Heart Toggle */}

@@ -8,7 +8,7 @@ interface SizeGuideModalProps {
 }
 
 export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
-  const [tab, setTab] = useState<'men' | 'women'>('men');
+  const [tab, setTab] = useState<'men' | 'women' | 'kids'>('men');
 
   if (!isOpen) return null;
 
@@ -48,7 +48,7 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
             role="tab"
             aria-selected={tab === 'men'}
             onClick={() => setTab('men')}
-            className={`min-h-[36px] rounded-md px-4 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'men' ? 'bg-[#111111] text-[#FAF8F5]' : 'text-[#4B4640] hover:text-[#111111]'
             }`}
           >
@@ -59,13 +59,26 @@ export function SizeGuideModal({ isOpen, onClose }: SizeGuideModalProps) {
             role="tab"
             aria-selected={tab === 'women'}
             onClick={() => setTab('women')}
-            className={`min-h-[36px] rounded-md px-4 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
               tab === 'women'
                 ? 'bg-[#111111] text-[#FAF8F5]'
                 : 'text-[#4B4640] hover:text-[#111111]'
             }`}
           >
             Women’s Sizing
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'kids'}
+            onClick={() => setTab('kids')}
+            className={`min-h-[36px] rounded-md px-3.5 text-xs font-semibold transition-colors cursor-pointer ${
+              tab === 'kids'
+                ? 'bg-[#111111] text-[#FAF8F5]'
+                : 'text-[#4B4640] hover:text-[#111111]'
+            }`}
+          >
+            Kids Sizing
           </button>
         </div>
 

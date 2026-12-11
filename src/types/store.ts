@@ -2,7 +2,11 @@ export type ProductSize = 'S' | 'M' | 'L' | 'XL' | 'XXL';
 
 export type ProductColor = 'Black' | 'White' | 'Beige' | 'Blue';
 
-export type CategoryFilter = 'all' | 'men' | 'women' | 'new' | 'sale';
+export type ProductGender = 'men' | 'women' | 'kids';
+
+export type CategoryFilter = 'all' | 'men' | 'women' | 'kids' | 'new' | 'sale';
+
+export type SortOption = 'popular' | 'newest' | 'price-asc' | 'price-desc';
 
 export type PriceRangeFilter = 'all' | 'under-4500' | '4500-6000' | 'over-6000';
 
@@ -18,10 +22,19 @@ export type PaymentMethod = 'cod' | 'bank-transfer';
 
 export type AppView =
   | { page: 'home' }
-  | { page: 'pdp'; productId: string }
+  | { page: 'shop' }
+  | { page: 'men'; subCategory?: string }
+  | { page: 'women'; subCategory?: string }
+  | { page: 'kids'; subCategory?: string }
+  | { page: 'new' }
+  | { page: 'sale' }
+  | { page: 'product'; productId: string }
+  | { page: 'search'; query: string }
+  | { page: 'wishlist' }
   | { page: 'cart' }
   | { page: 'checkout' }
-  | { page: 'order-confirmed'; confirmation: OrderConfirmation };
+  | { page: 'order-confirmed'; confirmation: OrderConfirmation }
+  | { page: 'contact' };
 
 export interface ProductGalleryView {
   id: string;
@@ -53,13 +66,15 @@ export interface ProductReviewItem {
 export interface Product {
   id: string;
   name: string;
-  gender: 'men' | 'women';
+  gender: ProductGender;
+  subCategory: string;
   categoryLabel: string;
   price: number;
   oldPrice: number;
   badge: ProductBadge;
   isNewArrival: boolean;
   isOnSale: boolean;
+  popularityScore: number;
   defaultColor: ProductColor;
   colors: ProductColor[];
   pastelAccent: string;
@@ -115,4 +130,5 @@ export interface CustomerReview {
   purchasedItem: string;
   rating: number;
   quote: string;
+  photo: string;
 }

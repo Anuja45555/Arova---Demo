@@ -7,16 +7,19 @@ import type {
   PriceRangeFilter,
   Product,
   SizeFilter,
+  SortOption,
 } from '../types/store';
 
-export interface FilterCriteria {
+export interface ProductFilterCriteria {
   category: CategoryFilter;
+  subCategory?: string;
   priceRange: PriceRangeFilter;
   size: SizeFilter;
   color: ColorFilter;
   searchQuery: string;
   wishlistOnly?: boolean;
   wishlistIds?: string[];
+  sortBy?: SortOption;
 }
 
 export function formatLKR(amount: number): string {
@@ -28,14 +31,42 @@ export function calculateDiscountPercent(price: number, oldPrice: number): numbe
   return Math.round(((oldPrice - price) / oldPrice) * 100);
 }
 
-export function filterProducts(products: Product[], criteria: FilterCriteria): Product[] {
-  const query = criteria.searchQuery.trim().toLowerCase();
+export function sortProducts(products: Product[], sortBy: SortOption = 'popular'): Product[] {
+  const list = [...products];
+  switch (sortBy) {
+    case 'price-asc':
+      return list.sort((a, b) => a.price - b.price);
+    case 'price-desc':
+      return list.sort((a, b) => b.price - a.price);
+    case 'newest':
+      return list.sort((a, b) => Number(b.isNewArrival) - Number(a.isNewArrival));
+    case 'popular':
+    default:
+      return list.sort((a, b) => b.popularityScore - a.popularityScore);
+  }
+}
 
-  return products.filter((product) => {
+export function filterProducts(products: Product[], criteria: ProductFilterCriteria): Product[] {
+  const normalizedQuery = criteria.searchQuery.trim().toLowerCase();
+
+  const filtered = products.filter((product) => {
+    if (criteria.wishlistOnly && criteria.wishlistIds && !criteria.wishlistIds.includes(product.id)) {
+      return false;
+    }
+
     if (criteria.category === 'men' && product.gender !== 'men') return false;
     if (criteria.category === 'women' && product.gender !== 'women') return false;
+    if (criteria.category === 'kids' && product.gender !== 'kids') return false;
     if (criteria.category === 'new' && !product.isNewArrival) return false;
     if (criteria.category === 'sale' && !product.isOnSale) return false;
+
+    if (
+      criteria.subCategory &&
+      criteria.subCategory !== 'All' &&
+      product.subCategory.toLowerCase() !== criteria.subCategory.toLowerCase()
+    ) {
+      return false;
+    }
 
     if (criteria.priceRange === 'under-4500' && product.price >= 4500) return false;
     if (criteria.priceRange === '4500-6000' && (product.price < 4500 || product.price > 6000)) {
@@ -47,68 +78,67 @@ export function filterProducts(products: Product[], criteria: FilterCriteria): P
 
     if (criteria.color !== 'all' && !product.colors.includes(criteria.color)) return false;
 
-    if (criteria.wishlistOnly && criteria.wishlistIds) {
-      if (!criteria.wishlistIds.includes(product.id)) return false;
-    }
-
-    if (query.length > 0) {
-      const searchable = `${product.name} ${product.categoryLabel} ${product.colors.join(' ')} ${product.description}`.toLowerCase();
-      if (!searchable.includes(query)) return false;
+    if (normalizedQuery) {
+      const searchable = [
+        product.name,
+        product.categoryLabel,
+        product.subCategory,
+        product.gender,
+        product.description,
+        ...product.colors,
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!searchable.includes(normalizedQuery)) return false;
     }
 
     return true;
   });
+
+  return sortProducts(filtered, criteria.sortBy ?? 'popular');
 }
 
-export function getRelatedProducts(
-  currentProduct: Product,
-  allProducts: Product[],
-  limit = 4
-): Product[] {
-  const others = allProducts.filter((p) => p.id !== currentProduct.id);
-  const sameGender = others.filter((p) => p.gender === currentProduct.gender);
-  const diffGender = others.filter((p) => p.gender !== currentProduct.gender);
-  return [...sameGender, ...diffGender].slice(0, limit);
+export function getRelatedProducts(current: Product, allProducts: Product[], count = 4): Product[] {
+  const sameGender = allProducts.filter(
+    (p) => p.id !== current.id && p.gender === current.gender
+  );
+  const others = allProducts.filter(
+    (p) => p.id !== current.id && p.gender !== current.gender
+  );
+  return [...sameGender, ...others].slice(0, count);
 }
 
-export interface CartTotals {
+export interface CartTotalsSummary {
   itemCount: number;
   subtotal: number;
   discount: number;
   discountedSubtotal: number;
   deliveryFee: number;
+  total: number;
   qualifiesForFreeDelivery: boolean;
   amountToFreeDelivery: number;
-  total: number;
+  promoApplied: boolean;
 }
 
 export function calculateCartTotals(
   items: CartItem[],
   appliedPromoCode: string | null
-): CartTotals {
+): CartTotalsSummary {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
-  const normalizedCode = appliedPromoCode ? appliedPromoCode.trim().toUpperCase() : '';
-  const isPromoValid = normalizedCode === STORE_INFO.promoCode;
-  const discount = isPromoValid ? Math.round(subtotal * STORE_INFO.promoDiscountRate) : 0;
+  const promoApplied =
+    Boolean(appliedPromoCode) &&
+    appliedPromoCode?.trim().toUpperCase() === STORE_INFO.promoCode;
+
+  const discount = promoApplied ? Math.round(subtotal * STORE_INFO.promoDiscountRate) : 0;
   const discountedSubtotal = Math.max(0, subtotal - discount);
 
-  if (itemCount === 0) {
-    return {
-      itemCount: 0,
-      subtotal: 0,
-      discount: 0,
-      discountedSubtotal: 0,
-      deliveryFee: 0,
-      qualifiesForFreeDelivery: false,
-      amountToFreeDelivery: STORE_INFO.freeDeliveryThreshold,
-      total: 0,
-    };
-  }
+  const qualifiesForFreeDelivery =
+    subtotal === 0 || discountedSubtotal >= STORE_INFO.freeDeliveryThreshold;
+  const deliveryFee =
+    subtotal === 0 || qualifiesForFreeDelivery ? 0 : STORE_INFO.standardDeliveryFee;
 
-  const qualifiesForFreeDelivery = discountedSubtotal >= STORE_INFO.freeDeliveryThreshold;
-  const deliveryFee = qualifiesForFreeDelivery ? 0 : STORE_INFO.standardDeliveryFee;
   const amountToFreeDelivery = Math.max(0, STORE_INFO.freeDeliveryThreshold - discountedSubtotal);
 
   return {
@@ -117,9 +147,10 @@ export function calculateCartTotals(
     discount,
     discountedSubtotal,
     deliveryFee,
+    total: discountedSubtotal + deliveryFee,
     qualifiesForFreeDelivery,
     amountToFreeDelivery,
-    total: discountedSubtotal + deliveryFee,
+    promoApplied,
   };
 }
 
@@ -128,30 +159,36 @@ export function validateNewsletterEmail(email: string): { valid: boolean; error?
   if (!trimmed) {
     return { valid: false, error: 'Please enter your email address.' };
   }
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(trimmed)) {
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(trimmed)) {
     return { valid: false, error: 'Please enter a valid email address.' };
   }
   return { valid: true };
 }
 
-export function validateCheckoutForm(
-  details: CheckoutFormDetails
-): { valid: boolean; errors: Partial<Record<keyof CheckoutFormDetails, string>> } {
+export interface CheckoutValidationResult {
+  valid: boolean;
+  errors: Partial<Record<keyof CheckoutFormDetails, string>>;
+}
+
+export function validateCheckoutForm(form: CheckoutFormDetails): CheckoutValidationResult {
   const errors: Partial<Record<keyof CheckoutFormDetails, string>> = {};
 
-  if (details.fullName.trim().length < 2) {
-    errors.fullName = 'Enter your full name.';
+  if (!form.fullName.trim() || form.fullName.trim().length < 2) {
+    errors.fullName = 'Please enter your full name.';
   }
-  const cleanedPhone = details.phone.replace(/[\s\-()]/g, '');
-  if (!/^(\+?94|0)?7\d{8}$|^(\+?94|0)?\d{9,10}$/.test(cleanedPhone)) {
+
+  const digits = form.phone.replace(/\D/g, '');
+  if (digits.length < 9 || digits.length > 12) {
     errors.phone = 'Enter a valid Sri Lankan contact number (e.g. 077 456 7890).';
   }
-  if (details.address.trim().length < 6) {
-    errors.address = 'Enter your street address for delivery.';
+
+  if (!form.address.trim() || form.address.trim().length < 6) {
+    errors.address = 'Please enter your complete street address.';
   }
-  if (details.city.trim().length < 2) {
-    errors.city = 'Enter your city or district.';
+
+  if (!form.city.trim() || form.city.trim().length < 2) {
+    errors.city = 'Please enter your city or district.';
   }
 
   return {

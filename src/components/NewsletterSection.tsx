@@ -39,9 +39,9 @@ export function NewsletterSection({
             <p className="text-xs font-semibold text-[#5F5951]">Arova Drop List</p>
             <h2
               id="newsletter-heading"
-              className="mt-2 text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl [text-wrap:balance]"
+              className="mt-2 font-display text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl [text-wrap:balance]"
             >
-              Get 10% Off First Order
+              Get 10% Off Your First Order
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4B4640]">
               Join the Colombo 03 insider list for early access to limited pastel drops, restocks,
@@ -73,7 +73,7 @@ export function NewsletterSection({
               <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
                 <div className="flex flex-col gap-2.5 sm:flex-row">
                   <label htmlFor="newsletter-email" className="sr-only">
-                    Email address for 10% off first order
+                    Email address for 10% off your first order
                   </label>
                   <input
                     id="newsletter-email"
@@ -90,7 +90,7 @@ export function NewsletterSection({
                     type="submit"
                     className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#111111] px-6 text-sm font-semibold text-[#FAF8F5] whitespace-nowrap shrink-0 transition-colors hover:bg-[#2B2927] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                   >
-                    <span>Claim 10% Off</span>
+                    <span>Subscribe</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
